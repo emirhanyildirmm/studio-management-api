@@ -17,6 +17,8 @@ public class MockStudioRepository : IStudioRepository
         .Select(id => new Enrollment(id, (id - 1) % 3 + 1)).ToList();
     private readonly List<Session> sessions;
     private readonly List<MembershipDue> dues;
+    private readonly List<SessionRegistration> registrations = [];
+    private int nextRegistrationId = 1;
     private int nextSessionId = 5;
     private int nextMemberId = 13;
     private int nextRoomId = 4;
@@ -33,10 +35,10 @@ public class MockStudioRepository : IStudioRepository
         var today = clock.Today;
         seedDate = today;
         sessions = [
-            new(1, today, new TimeOnly(17, 0), 1, 1, 1),
-            new(2, today, new TimeOnly(18, 0), 2, 2, 2),
-            new(3, today.AddDays(1), new TimeOnly(10, 0), 3, 3, 3),
-            new(4, today.AddDays(-1), new TimeOnly(16, 0), 1, 1, 4)
+            new(1, today, new TimeOnly(17, 0), 1, 1, 1, 10),
+            new(2, today, new TimeOnly(18, 0), 2, 2, 2, 10),
+            new(3, today.AddDays(1), new TimeOnly(10, 0), 3, 3, 3, 10),
+            new(4, today.AddDays(-1), new TimeOnly(16, 0), 1, 1, 4, 10)
         ];
         var period = today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         dues = [new(1, period, 1800, true), new(2, period, 1800, false)];
@@ -102,7 +104,14 @@ public class MockStudioRepository : IStudioRepository
     }
     public IReadOnlyList<Session> GetSessionsBetween(DateOnly start, DateOnly end) =>
         GetSessions().Where(x => x.Date >= start && x.Date <= end).ToArray();
-    public void DeleteSession(int id) { lock (gate) sessions.RemoveAll(x => x.Id == id); }
+    public void DeleteSession(int id)
+    {
+        lock (gate)
+        {
+            registrations.RemoveAll(x => x.SessionId == id);
+            sessions.RemoveAll(x => x.Id == id);
+        }
+    }
     public Session? GetSession(int id) { lock (gate) return sessions.Find(x => x.Id == id); }
     public Session AddSession(Session session)
     {
@@ -116,6 +125,25 @@ public class MockStudioRepository : IStudioRepository
     public void UpdateSession(Session session)
     {
         lock (gate) sessions[sessions.FindIndex(x => x.Id == session.Id)] = session;
+    }
+
+    // Oturuma üye kaydı
+    public IReadOnlyList<SessionRegistration> GetRegistrations(int sessionId)
+    {
+        lock (gate) return registrations.Where(x => x.SessionId == sessionId).OrderBy(x => x.Id).ToArray();
+    }
+    public IReadOnlyDictionary<int, int> GetRegistrationCounts(int[] sessionIds)
+    {
+        lock (gate) return registrations.Where(x => sessionIds.Contains(x.SessionId))
+            .GroupBy(x => x.SessionId).ToDictionary(x => x.Key, x => x.Count());
+    }
+    public void AddRegistration(int sessionId, int memberId)
+    {
+        lock (gate) registrations.Add(new SessionRegistration(nextRegistrationId++, sessionId, memberId));
+    }
+    public void DeleteRegistration(int sessionId, int memberId)
+    {
+        lock (gate) registrations.RemoveAll(x => x.SessionId == sessionId && x.MemberId == memberId);
     }
 
     // Üye ve aylık aidat tutarı
@@ -154,6 +182,7 @@ public class MockStudioRepository : IStudioRepository
         {
             enrollments.RemoveAll(x => x.MemberId == id);
             dues.RemoveAll(x => x.MemberId == id);
+            registrations.RemoveAll(x => x.MemberId == id);
             if (members.RemoveAll(x => x.Id == id) == 0) throw new KeyNotFoundException("Kayıt bulunamadı.");
         }
     }

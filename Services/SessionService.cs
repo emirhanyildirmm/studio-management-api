@@ -85,7 +85,7 @@ public class SessionService(IStudioRepository repository, StudioClock clock)
             throw new ValidationException("Seçilen salon mevcut değil.");
         if (repository.GetTrainer(request.TrainerId) is null)
             throw new ValidationException("Seçilen eğitmen mevcut değil.");
-        var session = new Session(id, request.Date.Value, time, request.LessonTypeId, request.RoomId, request.TrainerId);
+        var session = new Session(id, request.Date.Value, time, request.LessonTypeId, request.RoomId, request.TrainerId, request.Capacity);
         EnsureNoConflict(session);
         return session;
     }
@@ -93,14 +93,16 @@ public class SessionService(IStudioRepository repository, StudioClock clock)
     private SessionDto ToDto(Session session) => ToDtos([session])[0];
 
     // Oturum kimliklerle saklanır; ekranda ders, salon ve eğitmen adları da gerekir.
-    // Ad listeleri her oturum için değil, tüm liste için bir kez okunur: 50 oturumda 150 yerine 3 sorgu.
+    // Ad listeleri her oturum için değil, tüm liste için bir kez okunur: 50 oturumda 150 yerine 4 sorgu.
     private SessionDto[] ToDtos(IReadOnlyList<Session> sessions)
     {
         if (sessions.Count == 0) return [];
         var lessons = repository.GetLessonTypes().ToDictionary(x => x.Id, x => x.Name);
         var rooms = repository.GetRooms().ToDictionary(x => x.Id, x => x.Name);
         var trainers = repository.GetTrainers().ToDictionary(x => x.Id, x => x.Name);
+        var counts = repository.GetRegistrationCounts(sessions.Select(x => x.Id).ToArray());
         return sessions.Select(x => new SessionDto(x.Id, x.Date, FormatTime(x.Time),
-            x.LessonTypeId, lessons[x.LessonTypeId], x.RoomId, rooms[x.RoomId], x.TrainerId, trainers[x.TrainerId])).ToArray();
+            x.LessonTypeId, lessons[x.LessonTypeId], x.RoomId, rooms[x.RoomId], x.TrainerId, trainers[x.TrainerId],
+            x.Capacity, counts.GetValueOrDefault(x.Id))).ToArray();
     }
 }

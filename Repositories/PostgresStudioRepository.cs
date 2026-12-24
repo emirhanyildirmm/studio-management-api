@@ -13,7 +13,8 @@ public class PostgresStudioRepository(NpgsqlDataSource dataSource) : IStudioRepo
             SELECT id, name FROM studio.rooms LIMIT 0;
             SELECT id, name, hourly_fee FROM studio.trainers LIMIT 0;
             SELECT id, name FROM studio.lesson_types LIMIT 0;
-            SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id FROM studio.sessions LIMIT 0;
+            SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id, capacity FROM studio.sessions LIMIT 0;
+            SELECT id, session_id, member_id FROM studio.session_registrations LIMIT 0;
             SELECT id, name, monthly_fee FROM studio.members LIMIT 0;
             SELECT member_id, lesson_type_id FROM studio.enrollments LIMIT 0;
             SELECT member_id, period, amount, is_paid FROM studio.membership_dues LIMIT 0;
@@ -55,32 +56,47 @@ public class PostgresStudioRepository(NpgsqlDataSource dataSource) : IStudioRepo
     // Ders programı
     public IReadOnlyList<Session> GetSessions(DateOnly? date = null, int? roomId = null)
     {
-        var sql = "SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id FROM studio.sessions WHERE true";
+        var sql = "SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id, capacity FROM studio.sessions WHERE true";
         var parameters = new List<(string, object)>();
         if (date.HasValue) { sql += " AND session_date = @date"; parameters.Add(("date", date.Value)); }
         if (roomId.HasValue) { sql += " AND room_id = @room"; parameters.Add(("room", roomId.Value)); }
         return Query(sql + " ORDER BY session_date, start_time, id", ReadSession, parameters.ToArray());
     }
     public IReadOnlyList<Session> GetSessionsBetween(DateOnly start, DateOnly end) => Query("""
-        SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id FROM studio.sessions
+        SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id, capacity FROM studio.sessions
         WHERE session_date BETWEEN @start AND @end ORDER BY session_date, start_time, id
         """, ReadSession, ("start", start), ("end", end));
     public void DeleteSession(int id) => Update("DELETE FROM studio.sessions WHERE id = @id", ("id", id));
     public Session? GetSession(int id) => Query("""
-        SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id
+        SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id, capacity
         FROM studio.sessions WHERE id = @id
         """, ReadSession, ("id", id)).SingleOrDefault();
     public Session AddSession(Session session) => Query("""
-        INSERT INTO studio.sessions (session_date, start_time, lesson_type_id, room_id, trainer_id)
-        VALUES (@date, @time, @lesson, @room, @trainer)
-        RETURNING id, session_date, start_time, lesson_type_id, room_id, trainer_id
+        INSERT INTO studio.sessions (session_date, start_time, lesson_type_id, room_id, trainer_id, capacity)
+        VALUES (@date, @time, @lesson, @room, @trainer, @capacity)
+        RETURNING id, session_date, start_time, lesson_type_id, room_id, trainer_id, capacity
         """, ReadSession, ("date", session.Date), ("time", session.Time), ("lesson", session.LessonTypeId),
-        ("room", session.RoomId), ("trainer", session.TrainerId)).Single();
+        ("room", session.RoomId), ("trainer", session.TrainerId), ("capacity", session.Capacity)).Single();
     public void UpdateSession(Session session) => Update("""
         UPDATE studio.sessions SET session_date = @date, start_time = @time,
-        lesson_type_id = @lesson, room_id = @room, trainer_id = @trainer WHERE id = @id
+        lesson_type_id = @lesson, room_id = @room, trainer_id = @trainer, capacity = @capacity WHERE id = @id
         """, ("date", session.Date), ("time", session.Time), ("lesson", session.LessonTypeId),
-        ("room", session.RoomId), ("trainer", session.TrainerId), ("id", session.Id));
+        ("room", session.RoomId), ("trainer", session.TrainerId), ("capacity", session.Capacity), ("id", session.Id));
+
+    // Oturuma üye kaydı
+    public IReadOnlyList<SessionRegistration> GetRegistrations(int sessionId) => Query("""
+        SELECT id, session_id, member_id FROM studio.session_registrations WHERE session_id = @id ORDER BY id
+        """, row => new SessionRegistration(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2)), ("id", sessionId));
+    public IReadOnlyDictionary<int, int> GetRegistrationCounts(int[] sessionIds) => Query("""
+        SELECT session_id, count(*) FROM studio.session_registrations WHERE session_id = ANY(@ids) GROUP BY session_id
+        """, row => (SessionId: row.GetInt32(0), Count: (int)row.GetInt64(1)), ("ids", sessionIds))
+        .ToDictionary(x => x.SessionId, x => x.Count);
+    public void AddRegistration(int sessionId, int memberId) => Update(
+        "INSERT INTO studio.session_registrations (session_id, member_id) VALUES (@session, @member)",
+        ("session", sessionId), ("member", memberId));
+    public void DeleteRegistration(int sessionId, int memberId) => Update(
+        "DELETE FROM studio.session_registrations WHERE session_id = @session AND member_id = @member",
+        ("session", sessionId), ("member", memberId));
 
     // Üye ve aylık aidat tutarı
     public IReadOnlyList<Member> GetMembers() => Query("SELECT id, name, monthly_fee FROM studio.members ORDER BY id", ReadMember);
@@ -177,5 +193,5 @@ public class PostgresStudioRepository(NpgsqlDataSource dataSource) : IStudioRepo
     private static Trainer ReadTrainer(NpgsqlDataReader row) => new(row.GetInt32(0), row.GetString(1), row.GetDecimal(2));
     private static Member ReadMember(NpgsqlDataReader row) => new(row.GetInt32(0), row.GetString(1), row.GetDecimal(2));
     private static Session ReadSession(NpgsqlDataReader row) => new(row.GetInt32(0), row.GetFieldValue<DateOnly>(1),
-        row.GetFieldValue<TimeOnly>(2), row.GetInt32(3), row.GetInt32(4), row.GetInt32(5));
+        row.GetFieldValue<TimeOnly>(2), row.GetInt32(3), row.GetInt32(4), row.GetInt32(5), row.GetInt32(6));
 }

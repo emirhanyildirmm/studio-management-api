@@ -19,7 +19,22 @@ public record SessionDto(
     int RoomId,
     string Room,
     int TrainerId,
-    string Trainer);
+    string Trainer,
+    int Capacity,
+    int RegisteredCount);
+
+// Kontenjanı aşan kayıtların isWaiting alanı true olur.
+public record SessionMemberDto(
+    int MemberId,
+    string Name,
+    int Order,
+    bool IsWaiting);
+
+public class SessionMemberRequest
+{
+    [Range(1, int.MaxValue, ErrorMessage = "Geçerli bir üye seçin.")]
+    public int MemberId { get; set; }
+}
 
 public class SessionRequest
 {
@@ -36,4 +51,7 @@ public class SessionRequest
     public int RoomId { get; set; }
     [Range(1, int.MaxValue, ErrorMessage = "Geçerli bir eğitmen kimliği girin.")]
     public int TrainerId { get; set; }
+    // Gönderilmezse 10 kabul edilir.
+    [Range(1, 100, ErrorMessage = "Kontenjan 1 ile 100 arasında olmalıdır.")]
+    public int Capacity { get; set; } = 10;
 }

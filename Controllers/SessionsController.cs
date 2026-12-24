@@ -4,10 +4,10 @@ using StudioManagement.Services;
 
 namespace StudioManagement.Controllers;
 
-// Programı listeler; oturum ekleme ve güncelleme isteklerini servise iletir.
+// Programı, oturum işlemlerini ve oturuma üye kaydı isteklerini ilgili servislere iletir.
 [ApiController]
 [Route("api/sessions")]
-public class SessionsController(SessionService service) : ControllerBase
+public class SessionsController(SessionService service, SessionRegistrationService registrations) : ControllerBase
 {
     [HttpGet("getTodaySessions")]
     public ActionResult<IReadOnlyList<TodaySessionDto>> GetToday()
@@ -50,6 +50,29 @@ public class SessionsController(SessionService service) : ControllerBase
     public IActionResult Delete(int id)
     {
         service.Delete(id);
+        return NoContent();
+    }
+
+    [HttpGet("getSessionMembers/{id:int}")]
+    public ActionResult<IReadOnlyList<SessionMemberDto>> GetMembers(int id)
+    {
+        return Ok(registrations.GetMembers(id));
+    }
+
+    [HttpPost("addSessionMember/{id:int}")]
+    [ProducesResponseType<IReadOnlyList<SessionMemberDto>>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public ActionResult<IReadOnlyList<SessionMemberDto>> AddMember(int id, SessionMemberRequest request)
+    {
+        return CreatedAtAction(nameof(GetMembers), new { id }, registrations.Add(id, request));
+    }
+
+    [HttpDelete("removeSessionMember/{id:int}/{memberId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public IActionResult RemoveMember(int id, int memberId)
+    {
+        registrations.Remove(id, memberId);
         return NoContent();
     }
 }

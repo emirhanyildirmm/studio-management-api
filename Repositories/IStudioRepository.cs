@@ -35,6 +35,12 @@ public interface IStudioRepository
     void UpdateSession(Session session);
     void DeleteSession(int id);
 
+    // Oturuma üye kaydı (kayıt sırasına göre)
+    IReadOnlyList<SessionRegistration> GetRegistrations(int sessionId);
+    IReadOnlyDictionary<int, int> GetRegistrationCounts(int[] sessionIds);
+    void AddRegistration(int sessionId, int memberId);
+    void DeleteRegistration(int sessionId, int memberId);
+
     // Üye ve aylık aidat tutarı
     IReadOnlyList<Member> GetMembers();
     Member? GetMember(int id);
