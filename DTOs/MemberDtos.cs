@@ -20,6 +20,17 @@ public record MembershipDueDto(
     decimal Amount,
     bool IsPaid,
     bool IsRecorded,
+    DateOnly? PaidOn,
+    string Currency);
+
+// Aidat takip listesinin bir satırı: üyenin adı da API'den gelir.
+public record DueListItemDto(
+    int MemberId,
+    string Member,
+    string Period,
+    decimal Amount,
+    bool IsPaid,
+    DateOnly? PaidOn,
     string Currency);
 
 public class MemberRequest

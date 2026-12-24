@@ -41,7 +41,7 @@ public class MockStudioRepository : IStudioRepository
             new(4, today.AddDays(-1), new TimeOnly(16, 0), 1, 1, 4, 10)
         ];
         var period = today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-        dues = [new(1, period, 1800, true), new(2, period, 1800, false)];
+        dues = [new(1, period, 1800, true, today), new(2, period, 1800, false, null)];
     }
 
     // Kopya listeler ve değiştirilemez record'lar, verinin dışarıdan değiştirilmesini önler.
@@ -205,6 +205,14 @@ public class MockStudioRepository : IStudioRepository
     public MembershipDue? GetDue(int memberId, string period)
     {
         lock (gate) return dues.Find(x => x.MemberId == memberId && x.Period == period);
+    }
+    public IReadOnlyList<MembershipDue> GetDues(string period)
+    {
+        lock (gate) return dues.Where(x => x.Period == period).OrderBy(x => x.MemberId).ToArray();
+    }
+    public void DeleteDue(int memberId, string period)
+    {
+        lock (gate) dues.RemoveAll(x => x.MemberId == memberId && x.Period == period);
     }
     public void SaveDue(MembershipDue due)
     {

@@ -17,7 +17,7 @@ public class PostgresStudioRepository(NpgsqlDataSource dataSource) : IStudioRepo
             SELECT id, session_id, member_id FROM studio.session_registrations LIMIT 0;
             SELECT id, name, monthly_fee FROM studio.members LIMIT 0;
             SELECT member_id, lesson_type_id FROM studio.enrollments LIMIT 0;
-            SELECT member_id, period, amount, is_paid FROM studio.membership_dues LIMIT 0;
+            SELECT member_id, period, amount, is_paid, paid_on FROM studio.membership_dues LIMIT 0;
             """);
         command.ExecuteNonQuery();
     }
@@ -159,14 +159,21 @@ public class PostgresStudioRepository(NpgsqlDataSource dataSource) : IStudioRepo
 
     // Aylık ödeme kayıtları
     public MembershipDue? GetDue(int memberId, string period) => Query("""
-        SELECT member_id, period, amount, is_paid FROM studio.membership_dues
+        SELECT member_id, period, amount, is_paid, paid_on FROM studio.membership_dues
         WHERE member_id = @id AND period = @period
-        """, row => new MembershipDue(row.GetInt32(0), row.GetString(1), row.GetDecimal(2), row.GetBoolean(3)),
-        ("id", memberId), ("period", period)).SingleOrDefault();
+        """, ReadDue, ("id", memberId), ("period", period)).SingleOrDefault();
+    public IReadOnlyList<MembershipDue> GetDues(string period) => Query("""
+        SELECT member_id, period, amount, is_paid, paid_on FROM studio.membership_dues
+        WHERE period = @period ORDER BY member_id
+        """, ReadDue, ("period", period));
+    public void DeleteDue(int memberId, string period) => Update(
+        "DELETE FROM studio.membership_dues WHERE member_id = @id AND period = @period", ("id", memberId), ("period", period));
     public void SaveDue(MembershipDue due) => Update("""
-        INSERT INTO studio.membership_dues (member_id, period, amount, is_paid) VALUES (@id, @period, @amount, @paid)
-        ON CONFLICT (member_id, period) DO UPDATE SET amount = EXCLUDED.amount, is_paid = EXCLUDED.is_paid
-        """, ("id", due.MemberId), ("period", due.Period), ("amount", due.Amount), ("paid", due.IsPaid));
+        INSERT INTO studio.membership_dues (member_id, period, amount, is_paid, paid_on) VALUES (@id, @period, @amount, @paid, @paidOn)
+        ON CONFLICT (member_id, period) DO UPDATE
+        SET amount = EXCLUDED.amount, is_paid = EXCLUDED.is_paid, paid_on = EXCLUDED.paid_on
+        """, ("id", due.MemberId), ("period", due.Period), ("amount", due.Amount), ("paid", due.IsPaid),
+        ("paidOn", due.PaidOn ?? (object)DBNull.Value));
 
     private List<T> Query<T>(string sql, Func<NpgsqlDataReader, T> map, params (string Name, object Value)[] parameters)
     {
@@ -192,6 +199,8 @@ public class PostgresStudioRepository(NpgsqlDataSource dataSource) : IStudioRepo
     private static LessonType ReadLessonType(NpgsqlDataReader row) => new(row.GetInt32(0), row.GetString(1));
     private static Trainer ReadTrainer(NpgsqlDataReader row) => new(row.GetInt32(0), row.GetString(1), row.GetDecimal(2));
     private static Member ReadMember(NpgsqlDataReader row) => new(row.GetInt32(0), row.GetString(1), row.GetDecimal(2));
+    private static MembershipDue ReadDue(NpgsqlDataReader row) => new(row.GetInt32(0), row.GetString(1), row.GetDecimal(2),
+        row.GetBoolean(3), row.IsDBNull(4) ? null : row.GetFieldValue<DateOnly>(4));
     private static Session ReadSession(NpgsqlDataReader row) => new(row.GetInt32(0), row.GetFieldValue<DateOnly>(1),
         row.GetFieldValue<TimeOnly>(2), row.GetInt32(3), row.GetInt32(4), row.GetInt32(5), row.GetInt32(6));
 }

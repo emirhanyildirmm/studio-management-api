@@ -31,4 +31,11 @@ ALTER TABLE studio.session_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE studio.session_registrations FORCE ROW LEVEL SECURITY;
 CREATE POLICY backend_access ON studio.session_registrations FOR ALL TO studio_backend USING (true) WITH CHECK (true);
 
+-- Ödeme günü: haftalık tahsilat, aidat döneminden değil paranın alındığı günden hesaplanır.
+ALTER TABLE studio.membership_dues ADD COLUMN paid_on date;
+-- Önceden ödenmiş örnek kayıtlara bugünün tarihi yazılır.
+UPDATE studio.membership_dues SET paid_on = (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Istanbul')::date WHERE is_paid;
+-- “Ödendi ama tarihi yok” gibi çelişkili kayıtları veritabanı da reddeder.
+ALTER TABLE studio.membership_dues ADD CONSTRAINT membership_dues_paid_on_check CHECK (is_paid = (paid_on IS NOT NULL));
+
 COMMIT;
