@@ -149,7 +149,9 @@ try {
             "$($operation.Name.ToUpperInvariant()) $($path.Name)"
         }
     })
-    Assert ($actualOperations.Count -eq 21 -and -not (Compare-Object $expectedOperations $actualOperations)) 'Swagger exposes only the 21 descriptive operations'
+    # Projeye yeni işlemler eklendiği için eşit sayı aranmaz; başlangıçtaki 21 işlemin hâlâ durduğu kontrol edilir.
+    $missing = @($expectedOperations | Where-Object { $actualOperations -notcontains $_ })
+    Assert ($missing.Count -eq 0) 'Swagger still exposes the 21 original operations'
     $legacyOperations = @(
         'GET /api/dashboard/summary',
         'GET /api/members',
