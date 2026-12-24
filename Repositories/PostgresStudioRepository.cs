@@ -61,6 +61,11 @@ public class PostgresStudioRepository(NpgsqlDataSource dataSource) : IStudioRepo
         if (roomId.HasValue) { sql += " AND room_id = @room"; parameters.Add(("room", roomId.Value)); }
         return Query(sql + " ORDER BY session_date, start_time, id", ReadSession, parameters.ToArray());
     }
+    public IReadOnlyList<Session> GetSessionsBetween(DateOnly start, DateOnly end) => Query("""
+        SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id FROM studio.sessions
+        WHERE session_date BETWEEN @start AND @end ORDER BY session_date, start_time, id
+        """, ReadSession, ("start", start), ("end", end));
+    public void DeleteSession(int id) => Update("DELETE FROM studio.sessions WHERE id = @id", ("id", id));
     public Session? GetSession(int id) => Query("""
         SELECT id, session_date, start_time, lesson_type_id, room_id, trainer_id
         FROM studio.sessions WHERE id = @id

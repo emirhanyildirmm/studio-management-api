@@ -100,6 +100,9 @@ public class MockStudioRepository : IStudioRepository
             .Where(x => (!date.HasValue || x.Date == date) &&
             (!roomId.HasValue || x.RoomId == roomId)).OrderBy(x => x.Date).ThenBy(x => x.Time).ThenBy(x => x.Id).ToArray();
     }
+    public IReadOnlyList<Session> GetSessionsBetween(DateOnly start, DateOnly end) =>
+        GetSessions().Where(x => x.Date >= start && x.Date <= end).ToArray();
+    public void DeleteSession(int id) { lock (gate) sessions.RemoveAll(x => x.Id == id); }
     public Session? GetSession(int id) { lock (gate) return sessions.Find(x => x.Id == id); }
     public Session AddSession(Session session)
     {

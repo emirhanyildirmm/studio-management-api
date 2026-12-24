@@ -29,9 +29,11 @@ public interface IStudioRepository
 
     // Ders programı
     IReadOnlyList<Session> GetSessions(DateOnly? date = null, int? roomId = null);
+    IReadOnlyList<Session> GetSessionsBetween(DateOnly start, DateOnly end);
     Session? GetSession(int id);
     Session AddSession(Session session);
     void UpdateSession(Session session);
+    void DeleteSession(int id);
 
     // Üye ve aylık aidat tutarı
     IReadOnlyList<Member> GetMembers();

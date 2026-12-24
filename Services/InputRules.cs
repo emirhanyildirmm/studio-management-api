@@ -19,6 +19,14 @@ public static class InputRules
     public static bool SameName(string first, string second) =>
         string.Compare(first, second, CultureInfo.GetCultureInfo("tr-TR"), CompareOptions.IgnoreCase) == 0;
 
+    // Takvim ve rapor için makul yıl aralığı; uç tarihlerde hafta hesabı takvim sınırını aşmaz.
+    public static DateOnly ReportDate(DateOnly? value, DateOnly fallback)
+    {
+        var date = value ?? fallback;
+        if (date.Year is < 2000 or > 2100) throw new ValidationException("Tarih 2000-2100 yılları arasında olmalıdır.");
+        return date;
+    }
+
     public static decimal Money(decimal? value, string field)
     {
         // Geçersiz tutar yuvarlanıp kaydedilmez; iki basamağı aşarsa istek reddedilir.

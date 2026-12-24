@@ -19,6 +19,11 @@ public class SessionsController(SessionService service) : ControllerBase
     public ActionResult<IReadOnlyList<SessionDto>> GetSessions([FromQuery] DateOnly? date, [FromQuery] int? roomId)
         => Ok(service.GetSessions(date, roomId));
 
+    // Verilen günün içinde bulunduğu haftayı (pazartesi-pazar) tek istekle getirir.
+    [HttpGet("getWeekSessions")]
+    public ActionResult<IReadOnlyList<SessionDto>> GetWeek([FromQuery] DateOnly? date)
+        => Ok(service.GetWeek(date));
+
     [HttpGet("getSessionById/{id:int}")]
     public ActionResult<SessionDto> GetById(int id)
     {
@@ -37,5 +42,14 @@ public class SessionsController(SessionService service) : ControllerBase
     public ActionResult<SessionDto> Update(int id, SessionRequest request)
     {
         return Ok(service.Update(id, request));
+    }
+
+    [HttpDelete("deleteSession/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public IActionResult Delete(int id)
+    {
+        service.Delete(id);
+        return NoContent();
     }
 }
