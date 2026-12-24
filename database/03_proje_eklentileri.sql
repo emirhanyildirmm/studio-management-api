@@ -37,5 +37,8 @@ ALTER TABLE studio.membership_dues ADD COLUMN paid_on date;
 UPDATE studio.membership_dues SET paid_on = (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Istanbul')::date WHERE is_paid;
 -- “Ödendi ama tarihi yok” gibi çelişkili kayıtları veritabanı da reddeder.
 ALTER TABLE studio.membership_dues ADD CONSTRAINT membership_dues_paid_on_check CHECK (is_paid = (paid_on IS NOT NULL));
+-- Rapor sorguları bütün tabloyu taramasın diye iki dizin.
+CREATE INDEX membership_dues_paid_on_idx ON studio.membership_dues(paid_on) WHERE is_paid;
+CREATE INDEX membership_dues_pending_idx ON studio.membership_dues(period) WHERE NOT is_paid;
 
 COMMIT;

@@ -59,4 +59,8 @@ public interface IStudioRepository
     IReadOnlyList<MembershipDue> GetDues(string period);
     void SaveDue(MembershipDue due);
     void DeleteDue(int memberId, string period);
+
+    // Rapor toplamları
+    IReadOnlyList<DailyCollection> GetDailyCollections(DateOnly start, DateOnly end);
+    PendingTotal GetPendingTotal(string untilPeriod);
 }

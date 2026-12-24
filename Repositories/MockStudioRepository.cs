@@ -222,4 +222,20 @@ public class MockStudioRepository : IStudioRepository
             dues.Add(due);
         }
     }
+
+    // Rapor toplamları
+    public IReadOnlyList<DailyCollection> GetDailyCollections(DateOnly start, DateOnly end)
+    {
+        lock (gate) return dues.Where(x => x.PaidOn >= start && x.PaidOn <= end)
+            .GroupBy(x => x.PaidOn!.Value).OrderBy(x => x.Key)
+            .Select(x => new DailyCollection(x.Key, x.Sum(due => due.Amount), x.Count())).ToArray();
+    }
+    public PendingTotal GetPendingTotal(string untilPeriod)
+    {
+        lock (gate)
+        {
+            var pending = dues.Where(x => !x.IsPaid && string.CompareOrdinal(x.Period, untilPeriod) <= 0).ToArray();
+            return new PendingTotal(pending.Sum(x => x.Amount), pending.Length);
+        }
+    }
 }

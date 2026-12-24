@@ -175,6 +175,17 @@ public class PostgresStudioRepository(NpgsqlDataSource dataSource) : IStudioRepo
         """, ("id", due.MemberId), ("period", due.Period), ("amount", due.Amount), ("paid", due.IsPaid),
         ("paidOn", due.PaidOn ?? (object)DBNull.Value));
 
+    // Rapor toplamları
+    public IReadOnlyList<DailyCollection> GetDailyCollections(DateOnly start, DateOnly end) => Query("""
+        SELECT paid_on, sum(amount), count(*) FROM studio.membership_dues
+        WHERE paid_on BETWEEN @start AND @end GROUP BY paid_on ORDER BY paid_on
+        """, row => new DailyCollection(row.GetFieldValue<DateOnly>(0), row.GetDecimal(1), (int)row.GetInt64(2)),
+        ("start", start), ("end", end));
+    public PendingTotal GetPendingTotal(string untilPeriod) => Query("""
+        SELECT coalesce(sum(amount), 0), count(*) FROM studio.membership_dues
+        WHERE NOT is_paid AND period <= @period
+        """, row => new PendingTotal(row.GetDecimal(0), (int)row.GetInt64(1)), ("period", untilPeriod)).Single();
+
     private List<T> Query<T>(string sql, Func<NpgsqlDataReader, T> map, params (string Name, object Value)[] parameters)
     {
         using var command = CreateCommand(sql, parameters);
