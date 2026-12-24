@@ -70,6 +70,26 @@ public class PostgresStudioRepository(NpgsqlDataSource dataSource) : IStudioRepo
     public void UpdateMonthlyFee(int id, decimal amount) => Update("UPDATE studio.members SET monthly_fee = @amount WHERE id = @id",
         ("amount", amount), ("id", id));
 
+    public bool HasPaidDue(int memberId) => Query("SELECT EXISTS (SELECT 1 FROM studio.membership_dues WHERE member_id = @id AND is_paid)",
+        row => row.GetBoolean(0), ("id", memberId)).Single();
+    public void DeleteMember(int id)
+    {
+        using var connection = dataSource.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        // Üç silme birlikte başarılı olur; biri hata verirse hiçbiri uygulanmaz.
+        // Ödenmiş aidat silinmez: varsa son DELETE yabancı anahtar hatası verir ve işlem geri alınır.
+        using var command = new NpgsqlCommand("""
+            DELETE FROM studio.enrollments WHERE member_id = @id;
+            DELETE FROM studio.membership_dues WHERE member_id = @id AND NOT is_paid;
+            """, connection, transaction);
+        command.Parameters.AddWithValue("id", id);
+        command.ExecuteNonQuery();
+        using var delete = new NpgsqlCommand("DELETE FROM studio.members WHERE id = @id", connection, transaction);
+        delete.Parameters.AddWithValue("id", id);
+        if (delete.ExecuteNonQuery() == 0) throw new KeyNotFoundException("Kayıt bulunamadı.");
+        transaction.Commit();
+    }
+
     // Üye ders kayıtları
     public IReadOnlyList<Enrollment> GetEnrollments(int memberId) => Query("""
         SELECT member_id, lesson_type_id FROM studio.enrollments WHERE member_id = @id ORDER BY lesson_type_id

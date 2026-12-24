@@ -103,6 +103,17 @@ public class MockStudioRepository : IStudioRepository
         }
     }
 
+    public bool HasPaidDue(int memberId) { lock (gate) return dues.Exists(x => x.MemberId == memberId && x.IsPaid); }
+    public void DeleteMember(int id)
+    {
+        lock (gate)
+        {
+            enrollments.RemoveAll(x => x.MemberId == id);
+            dues.RemoveAll(x => x.MemberId == id);
+            if (members.RemoveAll(x => x.Id == id) == 0) throw new KeyNotFoundException("Kayıt bulunamadı.");
+        }
+    }
+
     // Üye ders kayıtları
     public IReadOnlyList<Enrollment> GetEnrollments(int memberId)
     {
