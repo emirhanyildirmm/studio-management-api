@@ -1,10 +1,24 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 
 namespace StudioManagement.Services;
 
-// Farklı servislerin aynı para doğrulama kurallarını kullanmasını sağlar.
+// Farklı servislerin aynı ad ve para doğrulama kurallarını kullanmasını sağlar.
 public static class InputRules
 {
+    // Ad alanının ortak kuralı: baştaki ve sondaki boşluk atılır, yalnızca boşluktan oluşan ad reddedilir.
+    public static string Name(string? value, string field)
+    {
+        var trimmed = value?.Trim() ?? "";
+        if (trimmed.Length < 2 || trimmed.Length > 100)
+            throw new ValidationException($"{field} boş olamaz; 2-100 karakter olmalıdır.");
+        return trimmed;
+    }
+
+    // “Salon 1” ile “salon 1” aynı ad sayılır; Türkçe İ/ı harfleri doğru karşılaştırılır.
+    public static bool SameName(string first, string second) =>
+        string.Compare(first, second, CultureInfo.GetCultureInfo("tr-TR"), CompareOptions.IgnoreCase) == 0;
+
     public static decimal Money(decimal? value, string field)
     {
         // Geçersiz tutar yuvarlanıp kaydedilmez; iki basamağı aşarsa istek reddedilir.

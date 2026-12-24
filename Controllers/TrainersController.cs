@@ -4,7 +4,7 @@ using StudioManagement.Services;
 
 namespace StudioManagement.Controllers;
 
-// Eğitmen seçim listesi ve saatlik ücret isteklerini karşılar.
+// Eğitmen kayıtları ve saatlik ücret isteklerini karşılar.
 [ApiController]
 [Route("api/trainers")]
 public class TrainersController(TrainerService service) : ControllerBase
@@ -13,6 +13,35 @@ public class TrainersController(TrainerService service) : ControllerBase
     public ActionResult<IReadOnlyList<LookupDto>> GetTrainers()
     {
         return Ok(service.GetTrainers());
+    }
+
+    [HttpGet("getTrainerById/{id:int}")]
+    public ActionResult<LookupDto> GetById(int id)
+    {
+        return Ok(service.GetById(id));
+    }
+
+    [HttpPost("createTrainer")]
+    public ActionResult<LookupDto> Create(TrainerRequest request)
+    {
+        var trainer = service.Create(request);
+        return CreatedAtAction(nameof(GetById), new { id = trainer.Id }, trainer);
+    }
+
+    [HttpPut("updateTrainer/{id:int}")]
+    public ActionResult<LookupDto> Update(int id, NameRequest request)
+    {
+        return Ok(service.Update(id, request));
+    }
+
+    [HttpDelete("deleteTrainer/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public IActionResult Delete(int id)
+    {
+        service.Delete(id);
+        return NoContent();
     }
 
     [HttpGet("getTrainerFee/{id:int}")]

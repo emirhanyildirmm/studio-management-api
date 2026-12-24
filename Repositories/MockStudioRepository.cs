@@ -19,6 +19,9 @@ public class MockStudioRepository : IStudioRepository
     private readonly List<MembershipDue> dues;
     private int nextSessionId = 5;
     private int nextMemberId = 13;
+    private int nextRoomId = 4;
+    private int nextTrainerId = 5;
+    private int nextLessonTypeId = 4;
     private readonly StudioClock clock;
     private readonly bool dailyDemoDates;
     private readonly DateOnly seedDate;
@@ -42,10 +45,48 @@ public class MockStudioRepository : IStudioRepository
     // Kopya listeler ve değiştirilemez record'lar, verinin dışarıdan değiştirilmesini önler.
 
     // Salon, eğitmen ve ders türü
-    public IReadOnlyList<Room> GetRooms() => rooms.ToArray();
-    public IReadOnlyList<LessonType> GetLessonTypes() => lessonTypes.ToArray();
+    public IReadOnlyList<Room> GetRooms() { lock (gate) return rooms.ToArray(); }
+    public Room AddRoom(string name)
+    {
+        lock (gate)
+        {
+            var room = new Room(nextRoomId++, name);
+            rooms.Add(room);
+            return room;
+        }
+    }
+    public void UpdateRoom(Room room) { lock (gate) rooms[rooms.FindIndex(x => x.Id == room.Id)] = room; }
+    public void DeleteRoom(int id) { lock (gate) rooms.RemoveAll(x => x.Id == id); }
+    public int CountSessionsByRoom(int roomId) { lock (gate) return sessions.Count(x => x.RoomId == roomId); }
+
+    public IReadOnlyList<LessonType> GetLessonTypes() { lock (gate) return lessonTypes.ToArray(); }
+    public LessonType AddLessonType(string name)
+    {
+        lock (gate)
+        {
+            var lessonType = new LessonType(nextLessonTypeId++, name);
+            lessonTypes.Add(lessonType);
+            return lessonType;
+        }
+    }
+    public void UpdateLessonType(LessonType lessonType) { lock (gate) lessonTypes[lessonTypes.FindIndex(x => x.Id == lessonType.Id)] = lessonType; }
+    public void DeleteLessonType(int id) { lock (gate) lessonTypes.RemoveAll(x => x.Id == id); }
+    public int CountSessionsByLessonType(int lessonTypeId) { lock (gate) return sessions.Count(x => x.LessonTypeId == lessonTypeId); }
+    public int CountEnrollmentsByLessonType(int lessonTypeId) { lock (gate) return enrollments.Count(x => x.LessonTypeId == lessonTypeId); }
+
     public IReadOnlyList<Trainer> GetTrainers() { lock (gate) return trainers.ToArray(); }
     public Trainer? GetTrainer(int id) { lock (gate) return trainers.Find(x => x.Id == id); }
+    public Trainer AddTrainer(string name, decimal hourlyFee)
+    {
+        lock (gate)
+        {
+            var trainer = new Trainer(nextTrainerId++, name, hourlyFee);
+            trainers.Add(trainer);
+            return trainer;
+        }
+    }
+    public void DeleteTrainer(int id) { lock (gate) trainers.RemoveAll(x => x.Id == id); }
+    public int CountSessionsByTrainer(int trainerId) { lock (gate) return sessions.Count(x => x.TrainerId == trainerId); }
     public void UpdateTrainer(Trainer trainer)
     {
         lock (gate) trainers[trainers.FindIndex(x => x.Id == trainer.Id)] = trainer;
