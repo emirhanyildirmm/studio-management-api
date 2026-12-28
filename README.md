@@ -2,10 +2,10 @@
 
 Pilates stüdyosu yönetim panelinin backend projesi. React arayüzü veriye yalnızca bu API üzerinden ulaşır; API de verileri Supabase PostgreSQL veritabanında saklar.
 
-- **Hazırlayan:** [Ad Soyad]
+- **Hazırlayan:** Emirhan Yıldırım
 - **Dersler:** BPR219 Yazılım Mimarisi, BPR215 İnternet Programcılığı I
 - **Teknolojiler:** .NET 10, ASP.NET Core Web API, Npgsql, Supabase PostgreSQL, Swagger
-- **UI reposu:** [studio-management-ui bağlantınız]
+- **UI reposu:** [emirhanyildirmm/studio-management-ui](https://github.com/emirhanyildirmm/studio-management-ui)
 - **Başlangıç reposu:** [goncakoprulu/studio-management-api](https://github.com/goncakoprulu/studio-management-api) (kendi açıklaması: [docs/BASLANGIC_README.md](docs/BASLANGIC_README.md))
 
 ## Mimari
