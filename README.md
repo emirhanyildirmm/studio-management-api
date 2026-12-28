@@ -1,6 +1,6 @@
-# Studio Management API
+# Ray Pilates Yönetim Paneli API
 
-Pilates stüdyosu yönetim panelinin backend projesi. React arayüzü veriye yalnızca bu API üzerinden ulaşır; API de verileri Supabase PostgreSQL veritabanında saklar.
+Ray Pilates yönetim panelinin backend projesi. React arayüzü veriye yalnızca bu API üzerinden ulaşır; API de verileri Supabase PostgreSQL veritabanında saklar.
 
 - **Hazırlayan:** Emirhan Yıldırım
 - **Dersler:** BPR219 Yazılım Mimarisi, BPR215 İnternet Programcılığı I
