@@ -38,6 +38,17 @@ public class MembersController(
         return Ok(members.Update(id, request));
     }
 
+    [HttpDelete("deleteMember/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public IActionResult Delete(int id)
+    {
+        members.Delete(id);
+        // Silinen kaydın gösterilecek içeriği kalmadığı için gövdesiz 204 döner.
+        return NoContent();
+    }
+
     [HttpGet("getMemberLessons/{id:int}")]
     public ActionResult<MemberLessonsDto> GetLessons(int id)
     {
@@ -62,6 +73,13 @@ public class MembersController(
         return Ok(fees.UpdateMonthlyFee(id, request));
     }
 
+    // Bir dönemin (yyyy-MM) bütün aidat kayıtlarını listeler.
+    [HttpGet("getMemberDues/{period}")]
+    public ActionResult<IReadOnlyList<DueListItemDto>> GetDues(string period)
+    {
+        return Ok(fees.GetDues(period));
+    }
+
     [HttpGet("getMemberDue/{id:int}/{period}")]
     public ActionResult<MembershipDueDto> GetDue(int id, string period)
     {
@@ -72,5 +90,14 @@ public class MembersController(
     public ActionResult<MembershipDueDto> UpdateDue(int id, string period, MembershipDueRequest request)
     {
         return Ok(fees.UpdateDue(id, period, request));
+    }
+
+    [HttpDelete("deleteMemberDue/{id:int}/{period}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public IActionResult DeleteDue(int id, string period)
+    {
+        fees.DeleteDue(id, period);
+        return NoContent();
     }
 }

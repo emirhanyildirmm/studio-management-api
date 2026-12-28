@@ -7,5 +7,6 @@ public record Session(
     TimeOnly Time,
     int LessonTypeId,
     int RoomId,
-    int TrainerId
+    int TrainerId,
+    int Capacity
 );

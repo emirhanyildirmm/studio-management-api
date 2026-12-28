@@ -20,6 +20,15 @@ public class MemberService(IStudioRepository repository)
         return GetById(id);
     }
 
+    // Silme ada göre değil kimliğe göre yapılır; aynı adlı iki üyeden yalnızca seçilen kalkar.
+    public void Delete(int id)
+    {
+        var member = GetRequiredMember(id);
+        if (repository.HasPaidDue(id))
+            throw new ConflictException($"{member.Name} silinemez: ödenmiş aidat kaydı var. Üye silinirse geçmiş tahsilat raporu değişir.");
+        repository.DeleteMember(id);
+    }
+
     internal Member GetRequiredMember(int id) => repository.GetMember(id) ?? throw new KeyNotFoundException("Üye bulunamadı.");
     private static MemberDto ToDto(Member member) => new(member.Id, member.Name);
 
